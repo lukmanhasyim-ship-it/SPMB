@@ -230,6 +230,7 @@ export default function AdminSiswa() {
   const handleExport = async () => {
     // Lazy-load xlsx agar bundle awal ringan (hanya dimuat saat klik Export).
     const XLSX = await import('xlsx')
+
     const mapRow = (s: SiswaRow) => ({
       'ID Pendaftaran': s.idPendaftaran,
       'Nama Lengkap': s.namaLengkap,
@@ -289,33 +290,122 @@ export default function AdminSiswa() {
       { wch: 30 }, { wch: 30 }, { wch: 30 }, { wch: 14 }, { wch: 14 }, { wch: 20 },
       { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 20 },
     ]
+    const dataColWidths = [{ wch: 5 }, ...colWidths]
+
+    const usedSheetNames = new Set<string>()
+    const sanitizeSheetName = (name: string) => {
+      const cleaned = (name || 'Sheet').replace(/[:\\/?*[\]]/g, ' ').trim() || 'Sheet'
+      const base = cleaned.slice(0, 31).trim() || 'Sheet'
+      let candidate = base
+      let n = 2
+      while (usedSheetNames.has(candidate.toLowerCase())) {
+        const suffix = ` (${n})`
+        candidate = `${base.slice(0, 31 - suffix.length).trim()}${suffix}`
+        n += 1
+      }
+      usedSheetNames.add(candidate.toLowerCase())
+      return candidate
+    }
+
+    const appendDataSheet = (name: string, rows: SiswaRow[]) => {
+      const data = rows.map((s, i) => ({ 'No': i + 1, ...mapRow(s) }))
+      const ws = XLSX.utils.json_to_sheet(data)
+      ws['!cols'] = dataColWidths
+      XLSX.utils.book_append_sheet(wb, ws, sanitizeSheetName(name))
+    }
 
     const jurusanOrder = DATA_JURUSAN.map((j) => j.value) as string[]
-    const grouped = new Map<string, SiswaRow[]>()
+    const jurusanLabels = [...jurusanOrder, 'Belum Ditentukan']
+
+    const groupedByJurusan = new Map<string, SiswaRow[]>()
     for (const s of filtered) {
       const key = s.pilihanJurusan && jurusanOrder.includes(s.pilihanJurusan) ? s.pilihanJurusan : 'Belum Ditentukan'
-      const arr = grouped.get(key) || []
+      const arr = groupedByJurusan.get(key) || []
       arr.push(s)
-      grouped.set(key, arr)
+      groupedByJurusan.set(key, arr)
+    }
+
+    let gelombangOrder: string[] = []
+    try {
+      const gelRes = await api.gelombang.get()
+      if (gelRes.status === 'ok' && Array.isArray(gelRes.data)) {
+        gelombangOrder = (gelRes.data as Array<Record<string, unknown>>)
+          .map((g) => String(g.gelombang || '').trim())
+          .filter(Boolean)
+      }
+    } catch {
+      // Fallback: urutan gelombang diambil dari data siswa.
+    }
+
+    const groupedByGelombang = new Map<string, SiswaRow[]>()
+    for (const s of filtered) {
+      const key = (s.gelombang || '').trim() || 'Tanpa Gelombang'
+      if (!groupedByGelombang.has(key)) groupedByGelombang.set(key, [])
+      groupedByGelombang.get(key)!.push(s)
+    }
+
+    const gelombangLabels = [...gelombangOrder]
+    for (const key of groupedByGelombang.keys()) {
+      if (!gelombangLabels.includes(key)) gelombangLabels.push(key)
+    }
+    if (groupedByGelombang.has('Tanpa Gelombang')) {
+      const idx = gelombangLabels.indexOf('Tanpa Gelombang')
+      if (idx !== -1) {
+        gelombangLabels.splice(idx, 1)
+        gelombangLabels.push('Tanpa Gelombang')
+      }
     }
 
     const wb = XLSX.utils.book_new()
 
+    // Sheet Rekap (lengkap + tabel silang Gelombang x Jurusan)
+    const rekapAoa: (string | number)[][] = [
+      ['REKAP DATA PENDAFTAR'],
+      ['Diekspor pada', new Date().toLocaleString('id-ID')],
+      ['Filter status', filterStatus],
+      ['Filter pencarian', search || '-'],
+      ['Total pendaftar', filtered.length],
+      [],
+      ['JUMLAH PER GELOMBANG'],
+      ['Gelombang', 'Jumlah'],
+      ...gelombangLabels.map((g) => [g, (groupedByGelombang.get(g) || []).length]),
+      [],
+      ['JUMLAH PER PROGRAM KEAHLIAN'],
+      ['Program Keahlian', 'Jumlah'],
+      ...jurusanLabels.map((j) => [j, (groupedByJurusan.get(j) || []).length]),
+      [],
+      ['TABEL SILANG GELOMBANG x JURUSAN'],
+      ['Gelombang', ...jurusanLabels, 'Total'],
+      ...gelombangLabels.map((g) => {
+        const rows = groupedByGelombang.get(g) || []
+        const counts = jurusanLabels.map((j) => rows.filter((s) => {
+          const jurusanKey = s.pilihanJurusan && jurusanOrder.includes(s.pilihanJurusan) ? s.pilihanJurusan : 'Belum Ditentukan'
+          return jurusanKey === j
+        }).length)
+        return [g, ...counts, rows.length]
+      }),
+      ['Total', ...jurusanLabels.map((j) => (groupedByJurusan.get(j) || []).length), filtered.length],
+    ]
+    const rekapWs = XLSX.utils.aoa_to_sheet(rekapAoa)
+    rekapWs['!cols'] = [{ wch: 28 }, ...jurusanLabels.map(() => ({ wch: 14 })), { wch: 14 }]
+    XLSX.utils.book_append_sheet(wb, rekapWs, sanitizeSheetName('Rekap'))
+
+    // Sheet per jurusan (pertahankan perilaku lama)
     for (const jurusan of jurusanOrder) {
-      const rows = grouped.get(jurusan)
+      const rows = groupedByJurusan.get(jurusan)
       if (!rows || rows.length === 0) continue
-      const data = rows.map((s, i) => ({ 'No': i + 1, ...mapRow(s) }))
-      const ws = XLSX.utils.json_to_sheet(data)
-      ws['!cols'] = [{ wch: 5 }, ...colWidths]
-      XLSX.utils.book_append_sheet(wb, ws, jurusan)
+      appendDataSheet(jurusan, rows)
+    }
+    const emptyRows = groupedByJurusan.get('Belum Ditentukan')
+    if (emptyRows && emptyRows.length > 0) {
+      appendDataSheet('Belum Ditentukan', emptyRows)
     }
 
-    const emptyRows = grouped.get('Belum Ditentukan')
-    if (emptyRows && emptyRows.length > 0) {
-      const data = emptyRows.map((s, i) => ({ 'No': i + 1, ...mapRow(s) }))
-      const ws = XLSX.utils.json_to_sheet(data)
-      ws['!cols'] = [{ wch: 5 }, ...colWidths]
-      XLSX.utils.book_append_sheet(wb, ws, 'Belum Ditentukan')
+    // Sheet per gelombang (hanya yang memiliki data; gelombang kosong tetap terlihat di Rekap)
+    for (const gelombang of gelombangLabels) {
+      const rows = groupedByGelombang.get(gelombang)
+      if (!rows || rows.length === 0) continue
+      appendDataSheet(gelombang, rows)
     }
 
     XLSX.writeFile(wb, `data-siswa-${Date.now()}.xlsx`)
