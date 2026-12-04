@@ -12,6 +12,7 @@ import { formatWIBShort } from '../../utils/dateUtils'
 import { useAuthStore } from '../../store/authStore'
 
 const JURUSAN_PALETTE = ['#007643', '#38bdf8', '#f59e0b', '#14b8a6', '#8b5cf6', '#f472b6']
+const SEKOLAH_BAR_COLORS = ['bg-brand-green', 'bg-blue-500', 'bg-amber-500', 'bg-teal-500', 'bg-violet-500', 'bg-pink-500']
 
 function StatusBadge({ status }: { status?: string }) {
   return (
@@ -49,6 +50,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats>({ total: 0, terverifikasi: 0, selesai: 0, draft: 0 })
   const [jurusanCounts, setJurusanCounts] = useState<Record<string, number>>({})
   const [gelombangCounts, setGelombangCounts] = useState<Record<string, number>>({})
+  const [sekolahList, setSekolahList] = useState<Array<{ nama: string; count: number }>>([])
   const [recent, setRecent] = useState<Array<Record<string, string>>>([])
   const [gelombangAktif, setGelombangAktif] = useState<{ gelombang: string; tanggalMulai: string; tanggalSelesai: string } | null>(null)
   const [tahunAjaran, setTahunAjaran] = useState('2026/2027')
@@ -78,6 +80,7 @@ export default function AdminDashboard() {
 
           const counts: Record<string, number> = {}
           const gelCounts: Record<string, number> = {}
+          const sekolah: Record<string, { nama: string; count: number }> = {}
           list.forEach((s) => {
             if (s.pilihan_jurusan) {
               counts[s.pilihan_jurusan] = (counts[s.pilihan_jurusan] || 0) + 1
@@ -85,9 +88,19 @@ export default function AdminDashboard() {
             if (s.gelombang) {
               gelCounts[s.gelombang] = (gelCounts[s.gelombang] || 0) + 1
             }
+            const namaSekolah = String(s.asal_sekolah || '').trim().replace(/\s+/g, ' ') || 'Belum Diisi'
+            const key = namaSekolah.toLowerCase()
+            if (sekolah[key]) {
+              sekolah[key].count += 1
+            } else {
+              sekolah[key] = { nama: namaSekolah, count: 1 }
+            }
           })
           setJurusanCounts(counts)
           setGelombangCounts(gelCounts)
+          setSekolahList(
+            Object.values(sekolah).sort((a, b) => b.count - a.count || a.nama.localeCompare(b.nama, 'id')),
+          )
 
           const sorted = [...list].sort((a, b) => {
             const ta = new Date(String(a.waktu_daftar || '')).getTime() || 0
@@ -239,6 +252,39 @@ export default function AdminDashboard() {
               )}
             </Card>
           </div>
+
+          <Card glass className="p-4 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">Pendaftar per Asal Sekolah</h3>
+                <p className="text-xs text-slate-400">
+                  Distribusi pendaftar dari setiap sekolah asal — total {stats.total} pendaftar
+                </p>
+              </div>
+              <Link
+                to="/admin/siswa"
+                className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
+              >
+                Lihat data
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            {sekolahList.length > 0 ? (
+              <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
+                {sekolahList.map((sekolah, i) => (
+                  <ProgressBar
+                    key={sekolah.nama}
+                    label={sekolah.nama}
+                    count={sekolah.count}
+                    total={stats.total}
+                    color={SEKOLAH_BAR_COLORS[i % SEKOLAH_BAR_COLORS.length]}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400 text-center py-10">Belum ada data</p>
+            )}
+          </Card>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card glass className="p-4 sm:p-6 lg:col-span-2">
