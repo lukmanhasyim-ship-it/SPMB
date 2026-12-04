@@ -79,9 +79,6 @@ export default function ResponsiveTable<T,>({
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-slate-400">
-              Geser ke samping untuk melihat kolom lainnya →
-            </p>
           </>
         )}
       </div>
