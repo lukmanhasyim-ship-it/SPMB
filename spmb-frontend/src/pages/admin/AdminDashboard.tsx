@@ -6,11 +6,29 @@ import Loader from '../../components/ui/Loader'
 import StatCard from '../../components/ui/StatCard'
 import DonutChart from '../../components/ui/DonutChart'
 import ProgressBar from '../../components/ui/ProgressBar'
+import ResponsiveTable from '../../components/ui/ResponsiveTable'
 import { api } from '../../services/api'
 import { formatWIBShort } from '../../utils/dateUtils'
 import { useAuthStore } from '../../store/authStore'
 
 const JURUSAN_PALETTE = ['#007643', '#38bdf8', '#f59e0b', '#14b8a6', '#8b5cf6', '#f472b6']
+const SEKOLAH_BAR_COLORS = ['bg-brand-green', 'bg-blue-500', 'bg-amber-500', 'bg-teal-500', 'bg-violet-500', 'bg-pink-500']
+
+function StatusBadge({ status }: { status?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+        status === 'Terverifikasi'
+          ? 'bg-brand-green/10 text-brand-green'
+          : status === 'Selesai'
+          ? 'bg-blue-50 text-blue-600'
+          : 'bg-slate-100 text-slate-500'
+      }`}
+    >
+      {status || 'Draft'}
+    </span>
+  )
+}
 
 function getSapaanWIB(): string {
   const h = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' })).getHours()
@@ -32,6 +50,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats>({ total: 0, terverifikasi: 0, selesai: 0, draft: 0 })
   const [jurusanCounts, setJurusanCounts] = useState<Record<string, number>>({})
   const [gelombangCounts, setGelombangCounts] = useState<Record<string, number>>({})
+  const [sekolahList, setSekolahList] = useState<Array<{ nama: string; count: number }>>([])
   const [recent, setRecent] = useState<Array<Record<string, string>>>([])
   const [gelombangAktif, setGelombangAktif] = useState<{ gelombang: string; tanggalMulai: string; tanggalSelesai: string } | null>(null)
   const [tahunAjaran, setTahunAjaran] = useState('2026/2027')
@@ -61,6 +80,7 @@ export default function AdminDashboard() {
 
           const counts: Record<string, number> = {}
           const gelCounts: Record<string, number> = {}
+          const sekolah: Record<string, { nama: string; count: number }> = {}
           list.forEach((s) => {
             if (s.pilihan_jurusan) {
               counts[s.pilihan_jurusan] = (counts[s.pilihan_jurusan] || 0) + 1
@@ -68,9 +88,19 @@ export default function AdminDashboard() {
             if (s.gelombang) {
               gelCounts[s.gelombang] = (gelCounts[s.gelombang] || 0) + 1
             }
+            const namaSekolah = String(s.asal_sekolah || '').trim().replace(/\s+/g, ' ') || 'Belum Diisi'
+            const key = namaSekolah.toLowerCase()
+            if (sekolah[key]) {
+              sekolah[key].count += 1
+            } else {
+              sekolah[key] = { nama: namaSekolah, count: 1 }
+            }
           })
           setJurusanCounts(counts)
           setGelombangCounts(gelCounts)
+          setSekolahList(
+            Object.values(sekolah).sort((a, b) => b.count - a.count || a.nama.localeCompare(b.nama, 'id')),
+          )
 
           const sorted = [...list].sort((a, b) => {
             const ta = new Date(String(a.waktu_daftar || '')).getTime() || 0
@@ -122,9 +152,9 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <Card glass className="p-5 sm:p-6 relative overflow-hidden">
+      <Card glass className="p-4 sm:p-6 relative overflow-hidden">
         <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-brand-green/10 blur-2xl pointer-events-none" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold text-brand-green">{getSapaanWIB()}</p>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800 mt-1">
@@ -160,7 +190,7 @@ export default function AdminDashboard() {
         <Loader />
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard icon={Users} label="Total Pendaftar" value={stats.total} tone="blue" hint="Seluruh calon siswa" />
             <StatCard icon={FileCheck} label="Terverifikasi" value={stats.terverifikasi} tone="green" hint="Berkas lolos verifikasi" />
             <StatCard icon={Clock} label="Selesai" value={stats.selesai} tone="amber" hint="Pendaftaran difinalisasi" />
@@ -168,7 +198,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card glass className="p-5">
+            <Card glass className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">Pendaftar per Program Keahlian</h3>
@@ -176,7 +206,7 @@ export default function AdminDashboard() {
                 </div>
                 <Link
                   to="/admin/siswa"
-                  className="flex items-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
+                  className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
                 >
                   Lihat data
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -191,7 +221,7 @@ export default function AdminDashboard() {
               )}
             </Card>
 
-            <Card glass className="p-5">
+            <Card glass className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">Pendaftar per Gelombang</h3>
@@ -199,7 +229,7 @@ export default function AdminDashboard() {
                 </div>
                 <Link
                   to="/admin/gelombang"
-                  className="flex items-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
+                  className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
                 >
                   Kelola
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -223,22 +253,55 @@ export default function AdminDashboard() {
             </Card>
           </div>
 
+          <Card glass className="p-4 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">Pendaftar per Asal Sekolah</h3>
+                <p className="text-xs text-slate-400">
+                  Distribusi pendaftar dari setiap sekolah asal — total {stats.total} pendaftar
+                </p>
+              </div>
+              <Link
+                to="/admin/siswa"
+                className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
+              >
+                Lihat data
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            {sekolahList.length > 0 ? (
+              <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
+                {sekolahList.map((sekolah, i) => (
+                  <ProgressBar
+                    key={sekolah.nama}
+                    label={sekolah.nama}
+                    count={sekolah.count}
+                    total={stats.total}
+                    color={SEKOLAH_BAR_COLORS[i % SEKOLAH_BAR_COLORS.length]}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400 text-center py-10">Belum ada data</p>
+            )}
+          </Card>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card glass className="p-5 lg:col-span-2">
+            <Card glass className="p-4 sm:p-6 lg:col-span-2">
               <h3 className="text-sm font-bold text-slate-800 mb-4">Akses Cepat</h3>
               <div className="grid grid-cols-2 gap-3 mb-5">
                 {quickActions.map(({ to, icon: Icon, label, tone }) => (
                   <Link
                     key={to}
                     to={to}
-                    className="glass-card-hover flex items-center gap-3 p-3.5 rounded-2xl glass-badge hover:bg-white/80"
+                    className="glass-card-hover flex min-h-touch min-w-touch items-center gap-3 p-3.5 rounded-2xl glass-badge hover:bg-white/80"
                   >
                     <div className={`w-10 h-10 rounded-xl ${tone} flex items-center justify-center shrink-0 shadow-md shadow-black/5`}>
                       <Icon className="w-5 h-5 text-white" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-700 leading-tight">{label}</p>
-                      <p className="text-[11px] text-slate-400">Kelola sekarang</p>
+                      <p className="text-xs text-slate-400">Kelola sekarang</p>
                     </div>
                   </Link>
                 ))}
@@ -266,53 +329,65 @@ export default function AdminDashboard() {
 
           {recent.length > 0 && (
             <Card glass className="overflow-hidden">
-              <div className="p-5 pb-3 flex items-center justify-between">
+              <div className="flex flex-col gap-3 p-4 pb-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:pb-3 sm:pt-5">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">Pendaftar Terbaru</h3>
                   <p className="text-xs text-slate-400">Aktivitas pendaftaran paling baru</p>
                 </div>
                 <Link
                   to="/admin/siswa"
-                  className="flex items-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
+                  className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 text-xs font-medium text-brand-green hover:text-brand-green-dark transition-colors"
                 >
                   Semua data
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-              <div className="overflow-x-auto dash-scroll">
-                <table className="dash-table">
-                  <thead>
-                    <tr>
-                      <th>Nama</th>
-                      <th>ID Pendaftaran</th>
-                      <th>Program Keahlian</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recent.map((s) => (
-                      <tr key={s.id_pendaftaran}>
-                        <td className="font-medium text-slate-800">{s.nama_lengkap || '-'}</td>
-                        <td className="font-mono text-xs text-brand-green">{s.id_pendaftaran || '-'}</td>
-                        <td>{s.pilihan_jurusan || '-'}</td>
-                        <td>
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                              s.status_pendaftaran === 'Terverifikasi'
-                                ? 'bg-brand-green/10 text-brand-green'
-                                : s.status_pendaftaran === 'Selesai'
-                                ? 'bg-blue-50 text-blue-600'
-                                : 'bg-slate-100 text-slate-500'
-                            }`}
-                          >
-                            {s.status_pendaftaran || 'Draft'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ResponsiveTable
+                caption="Daftar pendaftar terbaru"
+                className="px-4 pb-4 sm:px-0"
+                minWidth={640}
+                columns={[
+                  {
+                    key: 'nama',
+                    header: 'Nama',
+                    render: (s) => <span className="font-medium text-slate-800">{s.nama_lengkap || '-'}</span>,
+                  },
+                  {
+                    key: 'id',
+                    header: 'ID Pendaftaran',
+                    render: (s) => <span className="font-mono text-xs text-brand-green">{s.id_pendaftaran || '-'}</span>,
+                  },
+                  {
+                    key: 'jurusan',
+                    header: 'Program Keahlian',
+                    render: (s) => s.pilihan_jurusan || '-',
+                  },
+                  {
+                    key: 'status',
+                    header: 'Status',
+                    render: (s) => <StatusBadge status={s.status_pendaftaran} />,
+                  },
+                ]}
+                data={recent}
+                getRowId={(s) => s.id_pendaftaran}
+                mobileCard={(s) => (
+                  <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-800">{s.nama_lengkap || '-'}</p>
+                        <p className="mt-0.5 font-mono text-xs text-brand-green">{s.id_pendaftaran || '-'}</p>
+                      </div>
+                      <div className="shrink-0">
+                        <StatusBadge status={s.status_pendaftaran} />
+                      </div>
+                    </div>
+                    <p className="mt-3 text-xs text-slate-500">
+                      Program Keahlian: <span className="font-medium text-slate-700">{s.pilihan_jurusan || '-'}</span>
+                    </p>
+                  </div>
+                )}
+                emptyMessage="Belum ada pendaftar terbaru."
+              />
             </Card>
           )}
         </>
