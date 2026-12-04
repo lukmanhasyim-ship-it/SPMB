@@ -120,11 +120,14 @@ interface SiswaRow {
   waktuDaftar: string
 }
 
+const PAGE_SIZE = 10
+
 export default function AdminSiswa() {
   const [siswaList, setSiswaList] = useState<SiswaRow[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<StatusPendaftaran | 'Semua'>('Semua')
+  const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -212,6 +215,37 @@ export default function AdminSiswa() {
       return matchSearch && matchStatus
     })
   }, [siswaList, search, filterStatus])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginated = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage],
+  )
+  const startIndex = (safePage - 1) * PAGE_SIZE
+
+  useEffect(() => {
+    setPage(1)
+  }, [search, filterStatus])
+
+  // Setelah data berubah (mis. hapus baris), jaga halaman tetap valid.
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
+  const pageList = useMemo(() => {
+    const pages: (number | '...')[] = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+      return pages
+    }
+    pages.push(1)
+    if (safePage > 3) pages.push('...')
+    for (let i = Math.max(2, safePage - 1); i <= Math.min(totalPages - 1, safePage + 1); i++) pages.push(i)
+    if (safePage < totalPages - 2) pages.push('...')
+    pages.push(totalPages)
+    return pages
+  }, [totalPages, safePage])
 
   const pendingChanges = useMemo(() => {
     if (!editingSiswa) return []
@@ -672,10 +706,10 @@ export default function AdminSiswa() {
           caption="Daftar pendaftar"
           emptyMessage="Tidak ada data yang cocok"
           minWidth={960}
-          data={filtered}
+          data={paginated}
           getRowId={(siswa) => siswa.idPendaftaran}
           columns={[
-            { key: 'no', header: 'No', render: (_, i) => <span className="text-slate-500">{i + 1}</span> },
+            { key: 'no', header: 'No', render: (_, i) => <span className="text-slate-500">{startIndex + i + 1}</span> },
             { key: 'id', header: 'ID', render: (s) => <span className="font-mono text-xs text-slate-700">{s.idPendaftaran}</span> },
             {
               key: 'nama', header: 'Nama',
@@ -723,7 +757,7 @@ export default function AdminSiswa() {
             <Card className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-slate-800">{index + 1}. {siswa.namaLengkap}</p>
+                  <p className="truncate font-semibold text-slate-800">{startIndex + index + 1}. {siswa.namaLengkap}</p>
                   <p className="truncate font-mono text-[11px] text-slate-400">{siswa.idPendaftaran}</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${statusColors[siswa.statusPendaftaran]}`}>
@@ -746,6 +780,55 @@ export default function AdminSiswa() {
             </Card>
           )}
         />
+      )}
+
+      {!loading && filtered.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">
+            Menampilkan {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, filtered.length)} dari {filtered.length} data
+          </p>
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={safePage === 1}
+                aria-label="Halaman sebelumnya"
+                className="min-h-touch min-w-touch rounded-lg px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Prev
+              </button>
+              {pageList.map((p, i) =>
+                p === '...' ? (
+                  <span key={`ellipsis-${i}`} className="px-1 text-xs text-slate-400">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={p}
+                    onClick={() => setPage(p)}
+                    aria-label={`Halaman ${p}`}
+                    aria-current={p === safePage ? 'page' : undefined}
+                    className={`min-h-touch min-w-touch rounded-lg text-xs font-medium transition-colors ${
+                      p === safePage
+                        ? 'bg-brand-green text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ),
+              )}
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage === totalPages}
+                aria-label="Halaman berikutnya"
+                className="min-h-touch min-w-touch rounded-lg px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
       <Modal
