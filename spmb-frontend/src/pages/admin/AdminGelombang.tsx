@@ -54,6 +54,7 @@ export default function AdminGelombang() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editingGelombang, setEditingGelombang] = useState<string | null>(null)
   const [form, setForm] = useState(defaultForm)
+  const [saving, setSaving] = useState(false)
 
   const fetchData = async (skipConfig = false) => {
     try {
@@ -134,6 +135,7 @@ export default function AdminGelombang() {
       return
     }
 
+    setSaving(true)
     try {
       await api.gelombang.update({
         gelombang: name,
@@ -146,6 +148,8 @@ export default function AdminGelombang() {
       await fetchData(true)
     } catch (err) {
       alert('Gagal menyimpan gelombang: ' + (err instanceof Error ? err.message : err))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -288,14 +292,15 @@ export default function AdminGelombang() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        dismissible={!saving}
         title={editingGelombang ? 'Edit Gelombang' : 'Tambah Gelombang'}
         footer={
           <>
-            <Button variant="ghost" fullWidth className="sm:w-auto" onClick={() => setModalOpen(false)}>
+            <Button variant="ghost" fullWidth className="sm:w-auto" onClick={() => setModalOpen(false)} disabled={saving}>
               Batal
             </Button>
-            <Button variant="primary" fullWidth className="sm:w-auto" onClick={handleSave}>
-              Simpan
+            <Button variant="primary" fullWidth className="sm:w-auto" onClick={handleSave} loading={saving}>
+              {saving ? 'Menyimpan...' : 'Simpan'}
             </Button>
           </>
         }

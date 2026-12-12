@@ -33,6 +33,7 @@ function handleAddTimeline(params) {
     updated_at: getWIBTime()
   }, TIMELINE_TEXT_COLUMNS)
 
+  cacheRemove_(CACHE_KEY_TML)
   return { status: 'ok', message: 'Tahapan berhasil ditambahkan', data: handleGetTimeline().data }
 }
 
@@ -56,6 +57,7 @@ function handleUpdateTimeline(params) {
 
   updateRow('Timeline_SPMB', 'id_timeline', idTimeline, updateData, TIMELINE_TEXT_COLUMNS)
 
+  cacheRemove_(CACHE_KEY_TML)
   return { status: 'ok', message: 'Tahapan berhasil diperbarui', data: handleGetTimeline().data }
 }
 
@@ -74,6 +76,7 @@ function handleDeleteTimeline(params) {
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][idIdx]) === idTimeline) {
       sheet.deleteRow(i + 1)
+      cacheRemove_(CACHE_KEY_TML)
       return { status: 'ok', message: 'Tahapan berhasil dihapus', data: handleGetTimeline().data }
     }
   }

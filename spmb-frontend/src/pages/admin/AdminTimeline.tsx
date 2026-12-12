@@ -60,7 +60,7 @@ export default function AdminTimeline() {
   const openEdit = (item: TimelineItem) => {
     setEditingId(item.id_timeline)
     setForm({
-      urutan: item.urutan || '',
+      urutan: item.urutan != null && item.urutan !== '' ? String(item.urutan) : '',
       nama_tahapan: item.nama_tahapan || '',
       deskripsi: item.deskripsi || '',
       tanggal_mulai: formatWIBDateInput(item.tanggal_mulai),
@@ -77,11 +77,12 @@ export default function AdminTimeline() {
   }
 
   const handleSave = async () => {
+    const urutanValue = String(form.urutan ?? '').trim()
     if (!form.nama_tahapan.trim()) {
       alert('Nama tahapan wajib diisi')
       return
     }
-    if (form.urutan && !/^\d+$/.test(form.urutan.trim())) {
+    if (urutanValue && !/^\d+$/.test(urutanValue)) {
       alert('Urutan harus berupa angka')
       return
     }
@@ -89,7 +90,7 @@ export default function AdminTimeline() {
     setSaving(true)
     try {
       const payload = {
-        urutan: form.urutan || '1',
+        urutan: urutanValue || '1',
         nama_tahapan: form.nama_tahapan.trim(),
         deskripsi: form.deskripsi,
         tanggal_mulai: form.tanggal_mulai,
@@ -245,7 +246,7 @@ export default function AdminTimeline() {
               Batal
             </Button>
             <Button variant="primary" fullWidth className="sm:w-auto" onClick={handleSave} loading={saving}>
-              Simpan
+              {saving ? 'Menyimpan...' : 'Simpan'}
             </Button>
           </>
         }

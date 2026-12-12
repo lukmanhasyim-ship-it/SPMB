@@ -33,6 +33,7 @@ function handleUpdateGelombang(params) {
     updateRow('Pengaturan_Gelombang', 'gelombang', gelombang, updateData, GELOMBANG_TEXT_COLUMNS)
   }
 
+  cacheRemove_(CACHE_KEY_GEL)
   var allData = getAllRows('Pengaturan_Gelombang')
   return { status: 'ok', data: allData }
 }
@@ -64,6 +65,7 @@ function handleUpdateConfig(params) {
     updateRow('Sistem_Config', 'key', key, { value: String(value) })
   }
 
+  cacheRemove_(CACHE_KEY_CFG)
   return { status: 'ok', message: 'Config updated' }
 }
 
@@ -82,6 +84,7 @@ function handleDeleteGelombang(params) {
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][gelIdx]) === gelombang) {
       sheet.deleteRow(i + 1)
+      cacheRemove_(CACHE_KEY_GEL)
       var allData = getAllRows('Pengaturan_Gelombang')
       return { status: 'ok', message: 'Gelombang berhasil dihapus', data: allData }
     }
