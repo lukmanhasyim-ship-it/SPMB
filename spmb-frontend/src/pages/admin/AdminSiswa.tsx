@@ -127,6 +127,8 @@ export default function AdminSiswa() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<StatusPendaftaran | 'Semua'>('Semua')
+  const [filterGelombang, setFilterGelombang] = useState('Semua')
+  const [gelombangOptions, setGelombangOptions] = useState<string[]>([])
   const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
@@ -141,7 +143,10 @@ export default function AdminSiswa() {
 
   const fetchData = async () => {
     try {
-      const res = await api.siswa.getAll()
+      const [res, gelRes] = await Promise.all([
+        api.siswa.getAll(),
+        api.gelombang.get(),
+      ])
       if (res.status === 'ok') {
         const list = (res.data as Array<Record<string, string>>).map((s) => ({
           idPendaftaran: s.id_pendaftaran || '',
@@ -192,6 +197,20 @@ export default function AdminSiswa() {
           waktuDaftar: s.waktu_daftar || '',
         }))
         setSiswaList(list)
+
+        // Opsi filter: master gelombang dulu (urutan resmi), lalu gelombang dari data siswa
+        // yang belum ada di master (misalnya nama gelombang lama yang sudah dihapus).
+        const master = gelRes.status === 'ok' && Array.isArray(gelRes.data)
+          ? (gelRes.data as Array<Record<string, unknown>>)
+            .map((g) => String(g.gelombang || '').trim())
+            .filter(Boolean)
+          : []
+        const options = [...master]
+        for (const s of list) {
+          const gel = s.gelombang.trim()
+          if (gel && !options.includes(gel)) options.push(gel)
+        }
+        setGelombangOptions(options)
       }
     } catch {
       // Handle error
@@ -212,9 +231,10 @@ export default function AdminSiswa() {
         s.idPendaftaran.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q)
       const matchStatus = filterStatus === 'Semua' || s.statusPendaftaran === filterStatus
-      return matchSearch && matchStatus
+      const matchGelombang = filterGelombang === 'Semua' || s.gelombang === filterGelombang
+      return matchSearch && matchStatus && matchGelombang
     })
-  }, [siswaList, search, filterStatus])
+  }, [siswaList, search, filterStatus, filterGelombang])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
@@ -226,7 +246,7 @@ export default function AdminSiswa() {
 
   useEffect(() => {
     setPage(1)
-  }, [search, filterStatus])
+  }, [search, filterStatus, filterGelombang])
 
   // Setelah data berubah (mis. hapus baris), jaga halaman tetap valid.
   useEffect(() => {
@@ -680,6 +700,20 @@ export default function AdminSiswa() {
             <option value="Terdaftar">Terdaftar</option>
             <option value="Selesai">Selesai</option>
             <option value="Terverifikasi">Terverifikasi</option>
+          </select>
+          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+        </div>
+        <div className="relative">
+          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <select
+            value={filterGelombang}
+            onChange={(e) => setFilterGelombang(e.target.value)}
+            className="pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-brand-green/30 focus:border-brand-green"
+          >
+            <option value="Semua">Semua Gelombang</option>
+            {gelombangOptions.map((gel) => (
+              <option key={gel} value={gel}>{gel}</option>
+            ))}
           </select>
           <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
         </div>
