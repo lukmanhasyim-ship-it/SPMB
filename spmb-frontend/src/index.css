@@ -208,7 +208,9 @@ body {
   .animate-backdrop-in,
   .animate-float,
   .animate-float-delayed,
-  .animate-toast-in {
+  .animate-toast-in,
+  .animate-pulse,
+  .animate-spin {
     animation: none !important;
   }
 }

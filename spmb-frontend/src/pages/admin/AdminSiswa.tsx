@@ -3,8 +3,8 @@ import type { ChangeEvent } from 'react'
 import { Search, Filter, ChevronDown, Download, Trash2, AlertTriangle, Pencil, Loader2 } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
-import Loader from '../../components/ui/Loader'
 import InputField from '../../components/ui/InputField'
+import Skeleton from '../../components/ui/Skeleton'
 import Modal from '../../components/ui/Modal'
 import ResponsiveTable from '../../components/ui/ResponsiveTable'
 import ReferralFields from '../student/components/ReferralFields'
@@ -734,7 +734,59 @@ export default function AdminSiswa() {
       </div>
 
       {loading ? (
-        <Loader />
+        <div className="card overflow-hidden" aria-label="Memuat data siswa">
+          {/* Mobile skeleton */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2 flex-1">
+                    <Skeleton className="h-4 w-40 max-w-full" />
+                    <Skeleton className="h-3 w-48 max-w-full" />
+                  </div>
+                  <Skeleton className="h-6 w-20 rounded-full shrink-0" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop skeleton */}
+          <div className="hidden md:block overflow-x-auto">
+            <div className="min-w-[960px]">
+              <div className="grid grid-cols-[56px_140px_1.4fr_1fr_1fr_1fr_120px_96px] gap-4 px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                {['No', 'ID', 'Nama', 'Program', 'Gelombang', 'Referral', 'Status', 'Aksi'].map((h) => (
+                  <span key={h} className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{h}</span>
+                ))}
+              </div>
+              <div className="divide-y divide-slate-100">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="grid grid-cols-[56px_140px_1.4fr_1fr_1fr_1fr_120px_96px] gap-4 px-4 py-4 items-center">
+                    <Skeleton className="h-4 w-6" />
+                    <Skeleton className="h-4 w-24" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-40 max-w-full" />
+                      <Skeleton className="h-3 w-32 max-w-full" />
+                    </div>
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-6 w-20 rounded-full" />
+                    <div className="flex gap-2 justify-end">
+                      <Skeleton className="h-8 w-8 rounded-lg" />
+                      <Skeleton className="h-8 w-8 rounded-lg" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       ) : (
         <ResponsiveTable
           caption="Daftar pendaftar"

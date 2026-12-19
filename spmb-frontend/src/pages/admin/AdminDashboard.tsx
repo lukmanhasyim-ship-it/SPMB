@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Users, FileCheck, Clock, AlertTriangle, Calendar, Milestone, Image, FileText, ArrowUpRight, CreditCard } from 'lucide-react'
 import Card from '../../components/ui/Card'
-import Loader from '../../components/ui/Loader'
+import Skeleton from '../../components/ui/Skeleton'
 import StatCard from '../../components/ui/StatCard'
 import BarChart from '../../components/ui/BarChart'
 import DonutChart from '../../components/ui/DonutChart'
@@ -188,7 +188,86 @@ export default function AdminDashboard() {
       </Card>
 
       {loading ? (
-        <Loader />
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i} glass className="p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2 flex-1">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-8 w-16" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                  <Skeleton className="h-10 w-10 rounded-xl shrink-0" />
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card glass className="p-4 sm:p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-3 w-40" />
+                </div>
+                <Skeleton className="h-4 w-16" />
+              </div>
+              <div className="flex items-center gap-6">
+                <Skeleton className="h-40 w-40 rounded-full shrink-0" />
+                <div className="flex-1 space-y-3">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <Skeleton className="h-3 w-3 rounded-full" />
+                      <Skeleton className="h-3 flex-1" />
+                      <Skeleton className="h-3 w-10" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Card>
+
+            <Card glass className="p-4 sm:p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-44" />
+                  <Skeleton className="h-3 w-40" />
+                </div>
+                <Skeleton className="h-4 w-14" />
+              </div>
+              <div className="space-y-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <Skeleton className="h-4 w-28 sm:w-36 shrink-0" />
+                    <Skeleton className="h-7 flex-1 rounded-lg" />
+                    <Skeleton className="h-4 w-16 shrink-0" />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
+          <Card glass className="p-4 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-3 w-56 max-w-full" />
+              </div>
+              <Skeleton className="h-4 w-16" />
+            </div>
+            <div className="space-y-4">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="flex justify-between gap-3">
+                    <Skeleton className="h-3 w-40 max-w-full" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                  <Skeleton className="h-2 w-full rounded-full" />
+                </div>
+              ))}
+            </div>
+          </Card>
+        </>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
