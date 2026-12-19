@@ -4,6 +4,7 @@ import { Users, FileCheck, Clock, AlertTriangle, Calendar, Milestone, Image, Fil
 import Card from '../../components/ui/Card'
 import Loader from '../../components/ui/Loader'
 import StatCard from '../../components/ui/StatCard'
+import BarChart from '../../components/ui/BarChart'
 import DonutChart from '../../components/ui/DonutChart'
 import ProgressBar from '../../components/ui/ProgressBar'
 import ResponsiveTable from '../../components/ui/ResponsiveTable'
@@ -236,17 +237,14 @@ export default function AdminDashboard() {
                 </Link>
               </div>
               {Object.entries(gelombangCounts).length > 0 ? (
-                <div className="space-y-4">
-                  {Object.entries(gelombangCounts).map(([gelombang, count]) => (
-                    <ProgressBar
-                      key={gelombang}
-                      label={gelombang}
-                      count={count}
-                      total={stats.total}
-                      color="bg-blue-500"
-                    />
-                  ))}
-                </div>
+                <BarChart
+                  data={Object.entries(gelombangCounts).map(([gelombang, count]) => ({
+                    label: gelombang,
+                    value: count,
+                    color: '#2f7d4f',
+                  }))}
+                  valueSuffix="siswa"
+                />
               ) : (
                 <p className="text-sm text-slate-400 text-center py-10">Belum ada data</p>
               )}
