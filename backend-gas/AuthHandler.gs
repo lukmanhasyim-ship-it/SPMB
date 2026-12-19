@@ -245,14 +245,17 @@ function generateId(tahunAjaran, gelombang) {
     if (parts.length > 1) gel = 'G' + parts[1]
   }
 
-  // Nomor urut: ambil nomor terbesar yang sudah terdaftar untuk tahun ajaran & gelombang yang sama, lalu + 1.
+  // Nomor urut: lanjut lintas gelombang dalam tahun ajaran yang sama.
+  // Scan pakai prefix tahun saja (agar nomor terakhir terus berlanjut),
+  // tapi ID yang dikeluarkan tetap memakai kode gelombang aktif.
   // Pendekatan ini tetap aman meski ada data yang dihapus (tidak akan menghasilkan nomor duplikat).
-  var prefix = 'SPMB-' + tahun + '-' + gel + '-'
+  var idPrefix = 'SPMB-' + tahun + '-' + gel + '-'
+  var scanPrefix = 'SPMB-' + tahun + '-'
   var allSiswa = getAllRows('Siswa')
   var maxNomor = 0
   for (var i = 0; i < allSiswa.length; i++) {
     var id = String(allSiswa[i].id_pendaftaran || '')
-    if (id.indexOf(prefix) !== 0) continue
+    if (id.indexOf(scanPrefix) !== 0) continue
     var parts = id.split('-')
     var nomorStr = parts.length > 3 ? parts[parts.length - 1] : ''
     if (!/^\d+$/.test(nomorStr)) continue
@@ -261,5 +264,5 @@ function generateId(tahunAjaran, gelombang) {
   }
   var nomorUrut = String(maxNomor + 1).padStart(3, '0')
 
-  return prefix + nomorUrut
+  return idPrefix + nomorUrut
 }
